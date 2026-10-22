@@ -660,6 +660,7 @@ enum GeneralParameter {
     case background(_: NSColor)
     case title(_: String)
     case matchAppId(_: String)
+    case autoclosegroup(_: Bool)
 }
 
 struct GeneralParameters: Decodable {
@@ -673,6 +674,7 @@ struct GeneralParameters: Decodable {
         case background
         case title
         case matchAppId
+        case autoclosegroup
     }
 
     init(from decoder: Decoder) throws {
@@ -704,6 +706,10 @@ struct GeneralParameters: Decodable {
 
         if let matchAppId = try container.decodeIfPresent(String.self, forKey: .matchAppId) {
             result[.matchAppId] = .matchAppId(matchAppId)
+        }
+
+        if let autoclose = try container.decodeIfPresent(Bool.self, forKey: .autoclosegroup) {
+            result[.autoclosegroup] = .autoclosegroup(autoclose)
         }
 
         parameters = result

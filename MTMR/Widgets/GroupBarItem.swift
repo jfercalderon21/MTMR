@@ -9,6 +9,7 @@ import Cocoa
 
 class GroupBarItem: NSPopoverTouchBarItem, NSTouchBarDelegate {
     var jsonItems: [BarItemDefinition]
+    var autocloseGroup: Bool
 
     var itemDefinitions: [NSTouchBarItem.Identifier: BarItemDefinition] = [:]
     var items: [NSTouchBarItem.Identifier: NSTouchBarItem] = [:]
@@ -19,8 +20,9 @@ class GroupBarItem: NSPopoverTouchBarItem, NSTouchBarDelegate {
     var scrollArea: NSCustomTouchBarItem?
     var centerScrollArea = NSTouchBarItem.Identifier("com.toxblh.mtmr.scrollArea.".appending(UUID().uuidString))
 
-    init(identifier: NSTouchBarItem.Identifier, items: [BarItemDefinition]) {
+    init(identifier: NSTouchBarItem.Identifier, items: [BarItemDefinition], autocloseGroup: Bool = false) {
         jsonItems = items
+        self.autocloseGroup = autocloseGroup
         super.init(identifier: identifier)
         popoverTouchBar.delegate = self
     }
@@ -94,7 +96,18 @@ class GroupBarItem: NSPopoverTouchBarItem, NSTouchBarDelegate {
 
     func createItems() {
         for (identifier, definition) in itemDefinitions {
-            items[identifier] = TouchBarController.shared.createItem(forIdentifier: identifier, definition: definition)
+            let item = TouchBarController.shared.createItem(forIdentifier: identifier, definition: definition)
+
+            if autocloseGroup, let button = item as? CustomButtonTouchBarItem {
+                for trigger: Action.Trigger in [.singleTap, .doubleTap, .longTap] {
+                    button.actions.append(ItemAction(trigger: trigger, { [weak self] in
+                        guard self != nil else { return }
+                        TouchBarController.shared.closeGroup()
+                    }))
+                }
+            }
+
+            items[identifier] = item
         }
     }
 }

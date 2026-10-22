@@ -255,6 +255,15 @@ class TouchBarController: NSObject, NSTouchBarDelegate {
         createAndUpdatePreset(newJsonItems: items)
     }
 
+    func closeGroup() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+
+            self.touchBar.delegate = self
+            self.touchBar.defaultItemIdentifiers = [self.basicViewIdentifier]
+        }
+    }
+
     func loadItemDefinitions(jsonItems: [BarItemDefinition]) {
         let dateFormatter = DateFormatter()
         dateFormatter.dateFormat = "HH-mm-ss"
@@ -395,7 +404,13 @@ class TouchBarController: NSObject, NSTouchBarDelegate {
         case let .music(interval: interval, disableMarquee: disableMarquee):
             barItem = MusicBarItem(identifier: identifier, interval: interval, disableMarquee: disableMarquee)
         case let .group(items: items):
-            barItem = GroupBarItem(identifier: identifier, items: items)
+            let autoclose: Bool
+            if case let .autoclosegroup(enabled)? = item.additionalParameters[.autoclosegroup] {
+                autoclose = enabled
+            } else {
+                autoclose = false
+            }
+            barItem = GroupBarItem(identifier: identifier, items: items, autocloseGroup: autoclose)
         case .nightShift:
             barItem = NightShiftBarItem(identifier: identifier)
         case .dnd:

@@ -25,4 +25,13 @@ class TimeTouchBarItem: CustomButtonTouchBarItem {
     @objc func updateTime() {
         title = dateFormatter.string(from: Date())
     }
+
+    func stopTimer() {
+        timer?.invalidate()
+        timer = nil
+    }
+
+    deinit {
+        stopTimer()
+    }
 }

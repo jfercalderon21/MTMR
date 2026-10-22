@@ -128,12 +128,27 @@ class TouchBarController: NSObject, NSTouchBarDelegate {
     }
 
     func createAndUpdatePreset(newJsonItems: [BarItemDefinition]) {
+        // Detener los temporizadores de los relojes anteriores
+        for item in items.values {
+            if let timeItem = item as? TimeTouchBarItem {
+                timeItem.stopTimer()
+            }
+        }
         if let oldBar = self.touchBar {
             minimizeSystemModal(oldBar)
         }
+
         touchBar = NSTouchBar()
+        basicView = nil
         jsonItems = newJsonItems
+
+        // Descartar los elementos anteriores al cargar una nueva configuración
+        items = [:]
+        swipeItems = []
         itemDefinitions = [:]
+        leftIdentifiers = []
+        rightIdentifiers = []
+        centerIdentifiers = []
 
         loadItemDefinitions(jsonItems: jsonItems)
         
@@ -144,12 +159,7 @@ class TouchBarController: NSObject, NSTouchBarDelegate {
         var changed = items.count != prevItems.count || swipeItems.count != prevSwipeItems.count
         
         if !changed {
-            for (item, prevItem) in zip(items, prevItems) {
-                if item.key != prevItem.key {
-                    changed = true
-                    break
-                }
-            }
+            changed = Set(items.keys) != Set(prevItems.keys)
         }
 
         if !changed {
@@ -170,9 +180,17 @@ class TouchBarController: NSObject, NSTouchBarDelegate {
 
         createItems()
 
+        // Detener únicamente los relojes que ya no se utilizan
+        for (identifier, item) in prevItems {
+            if items[identifier] == nil,
+               let timeItem = item as? TimeTouchBarItem {
+                timeItem.stopTimer()
+            }
+        }
+
         let changed = didItemsChange(prevItems: prevItems, prevSwipeItems: prevSwipeItems)
 
-        if !changed {
+        if !changed && basicView != nil {
             return
         }
         
@@ -258,6 +276,7 @@ class TouchBarController: NSObject, NSTouchBarDelegate {
     }
 
     func createItems() {
+        let previousItems = items
         items = [:]
         swipeItems = []
 
@@ -275,7 +294,8 @@ class TouchBarController: NSObject, NSTouchBarDelegate {
             }
             
             if show {
-                let item = createItem(forIdentifier: identifier, definition: definition)
+                let item = previousItems[identifier]
+                    ?? createItem(forIdentifier: identifier, definition: definition)
                 if item is SwipeItem {
                     swipeItems.append(item as! SwipeItem)
                 } else {

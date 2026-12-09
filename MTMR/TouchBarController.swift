@@ -439,6 +439,11 @@ class TouchBarController: NSObject, NSTouchBarDelegate {
     /// Shows the main bar again after a group replaced it. The main bar's items still exist (a group only swaps
     /// the delegate and the identifiers of the shared bar), so they are shown again instead of reloading the
     /// preset, which would rebuild every widget.
+    func closeGroupIfPresented(_ group: GroupBarItem) {
+        guard presentedGroups.last === group else { return }
+        closeGroup()
+    }
+
     func closeGroup() {
         releasePresentedGroup()
         touchBar.delegate = self
@@ -518,7 +523,13 @@ class TouchBarController: NSObject, NSTouchBarDelegate {
         case let .music(interval: interval, disableMarquee: disableMarquee):
             barItem = MusicBarItem(identifier: identifier, interval: interval, disableMarquee: disableMarquee)
         case let .group(items: items, showsIcon: showsIcon):
-            barItem = GroupBarItem(identifier: identifier, items: items, showsIcon: showsIcon) { [weak self] identifier, definition in
+            let autoclose: Bool
+            if case let .autoclosegroup(enabled)? = item.additionalParameters[.autoclosegroup] {
+                autoclose = enabled
+            } else {
+                autoclose = false
+            }
+            barItem = GroupBarItem(identifier: identifier, items: items, showsIcon: showsIcon, autocloseGroup: autoclose) { [weak self] identifier, definition in
                 self?.createItem(forIdentifier: identifier, definition: definition)
             }
         case .nightShift:

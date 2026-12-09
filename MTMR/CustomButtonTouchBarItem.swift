@@ -31,6 +31,8 @@ class CustomButtonTouchBarItem: NSCustomTouchBarItem, NSGestureRecognizerDelegat
         }
     }
     
+    var afterAction: (() -> Void)?
+
     var actions: [ItemAction] = [] {
         didSet {
             multiClick.isDoubleClickEnabled = actions.filter({ $0.trigger == .doubleTap }).count > 0
@@ -181,8 +183,15 @@ class CustomButtonTouchBarItem: NSCustomTouchBarItem, NSGestureRecognizerDelegat
     
     func callActions(for trigger: Action.Trigger) {
         let itemActions = self.actions.filter { $0.trigger == trigger }
+        var executed = false
         for itemAction in itemActions {
-            itemAction.closure?()
+            if let action = itemAction.closure {
+                action()
+                executed = true
+            }
+        }
+        if executed {
+            afterAction?()
         }
     }
     

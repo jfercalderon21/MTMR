@@ -28,6 +28,7 @@ final class GroupBarItem: NSPopoverTouchBarItem, NSTouchBarDelegate, NSGestureRe
     /// `"style": "icon"`: the group is shown as a borderless icon button like the other icon buttons.
     /// Otherwise the system's titled button (light background) is kept, as before.
     let showsIcon: Bool
+    let autocloseGroup: Bool
 
     /// The preset's "image". Without one an icon group shows the folder icon.
     var iconImage: NSImage? {
@@ -49,10 +50,12 @@ final class GroupBarItem: NSPopoverTouchBarItem, NSTouchBarDelegate, NSGestureRe
     private var emptySpaceTap: TouchTapRecognizer?
 
     init(identifier: NSTouchBarItem.Identifier, items: [BarItemDefinition], showsIcon: Bool = false,
+         autocloseGroup: Bool = false,
          makeItem: @escaping (NSTouchBarItem.Identifier, BarItemDefinition) -> NSTouchBarItem?) {
         definitions = items
         self.makeItem = makeItem
         self.showsIcon = showsIcon
+        self.autocloseGroup = autocloseGroup
         super.init(identifier: identifier)
         popoverTouchBar.delegate = self
         updateCollapsedRepresentation()
@@ -89,6 +92,13 @@ final class GroupBarItem: NSPopoverTouchBarItem, NSTouchBarDelegate, NSGestureRe
         if let group = child as? GroupBarItem {
             group.sourcePath = sourcePath + [index]
             group.parentGroup = self
+        }
+        if autocloseGroup,
+           let button = child as? CustomButtonTouchBarItem {
+            button.afterAction = { [weak self] in
+                guard let self = self else { return }
+                TouchBarController.shared.closeGroupIfPresented(self)
+            }
         }
         children.setObject(child, forKey: key)
         return child

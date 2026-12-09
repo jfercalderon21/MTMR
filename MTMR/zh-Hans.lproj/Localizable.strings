@@ -368,3 +368,7 @@
 "  not connected" = "  未连接";
 " (not paired)" = "（未配对）";
 "option.icon" = "图标";
+
+// MTMR-JF: Automatic group closing
+"Auto-close group" = "自动关闭分组";
+"Returns to the main Touch Bar after an action." = "执行操作后返回主触控栏。";
